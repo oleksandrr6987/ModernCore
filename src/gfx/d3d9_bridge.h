@@ -6,10 +6,14 @@
 namespace mc::gfx {
 
 class ProxyD3D11Device9;
-using DeviceReadyFn   = void (*)(ProxyD3D11Device9 *dev);
-using WndProcFilterFn = bool (*)(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
+using DeviceReadyFn     = void (*)(ProxyD3D11Device9 *dev);
+using NativeFallbackFn  = void (*)();
+using WndProcFilterFn   = bool (*)(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
 void SetDeviceReadyCallback(DeviceReadyFn fn);
+// Fired once the game's native D3D9 device exists because D3D11 was unavailable or failed to initialize,
+// so renderer-independent (CPU-side) hooks can still be applied.
+void SetNativeFallbackCallback(NativeFallbackFn fn);
 void SetWndProcFilter(WndProcFilterFn fn);
 bool InstallD3D9Bridge();
 void ShutdownD3D9Bridge();

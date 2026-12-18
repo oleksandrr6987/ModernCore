@@ -311,6 +311,29 @@ void OnMainDeviceReady(mc::gfx::ProxyD3D11Device9 *dev)
 	mc::sim::InstallSubtickEngine();
 }
 
+// D3D11 is unavailable (GPU below FL 11.0, or device init failed), so GTA keeps its native D3D9 device. The hooks below
+// patch game code only and never touch the renderer, so they stay useful. OcclusionOff is skipped on purpose: its
+// replacement is GPU Hi-Z, which exists only on the D3D11 path. RendererOpt, the Arizona caches and the decoupled
+// tick rely on per-frame D3D11 callbacks that do not run here.
+void OnNativeD3D9Fallback()
+{
+	static bool s_done = false;
+	if (s_done || !mc::g_cfg.enabled)
+		return;
+	s_done = true;
+	mc::LogInfo("CpuOnly: D3D11 unavailable -> applying CPU-side patches on native D3D9");
+	mc::JobSystem::Instance().InitLazy();
+	mc::sim::InstallRefPoolFix();
+	mc::sim::InstallStaticShadowCache();
+	mc::sim::InstallBuildingDnVertColOpt(false);
+	mc::sim::InstallModelInfoHashOpt();
+	mc::sim::InstallDsoundAplCache();
+	mc::sim::InstallVehEnvMapCoeffCache();
+	mc::sim::InstallBeatInfoAndFxOpt();
+	mc::sim::InstallMathSse2();
+	mc::sim::InstallRwMathOpt();
+}
+
 } // namespace
 
 BOOL WINAPI DllMain(HINSTANCE hInst, DWORD reason, LPVOID)
@@ -351,6 +374,7 @@ BOOL WINAPI DllMain(HINSTANCE hInst, DWORD reason, LPVOID)
 		} else {
 			mc::InstallSupersededPluginGuard();
 			mc::gfx::SetDeviceReadyCallback(&OnMainDeviceReady);
+			mc::gfx::SetNativeFallbackCallback(&OnNativeD3D9Fallback);
 			mc::gfx::InstallD3D9Bridge();
 		}
 	} else if (reason == DLL_PROCESS_DETACH) {

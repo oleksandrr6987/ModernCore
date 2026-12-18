@@ -83,6 +83,7 @@ void FlushPendingD3DX9Hooks();
 
 ProxyD3D11Device9 *g_mainDevice          = nullptr;
 DeviceReadyFn      g_onDeviceReady       = nullptr;
+NativeFallbackFn   g_onNativeFallback    = nullptr;
 WndProcFilterFn    g_wndProcFilter       = nullptr;
 HWND               g_hookedHwnd          = nullptr;
 WNDPROC            g_prevWndProc         = nullptr;
@@ -590,7 +591,11 @@ public:
 			dev->Release();
 			if (unsupported) { LogInfo("D3D9Bridge: GPU lacks D3D11 FL 11.0 -> running vanilla D3D9 cleanly"); SentinelDisableQuiet(); }
 			else             { SentinelStepDown("D3D11 init failed -> native D3D9 fallback"); }
-			return m_real->CreateDevice(adapter, devType, focusWnd, behavior, pPP, ppDev);
+			const HRESULT hrNative = m_real->CreateDevice(adapter, devType, focusWnd, behavior, pPP, ppDev);
+			// The game keeps its own D3D9 device here; CPU-side hooks do not depend on the renderer.
+			if (SUCCEEDED(hrNative) && g_onNativeFallback)
+				g_onNativeFallback();
+			return hrNative;
 		}
 		dev->SetDetourEntries(
 			g_origD3D9Present  ? reinterpret_cast<void *>(g_d3d9PresentEntry)  : nullptr,
@@ -927,6 +932,7 @@ void OnD3DX9ModuleLoaded(HMODULE hD3DX)
 }
 
 void SetDeviceReadyCallback(DeviceReadyFn fn) { g_onDeviceReady = fn; }
+void SetNativeFallbackCallback(NativeFallbackFn fn) { g_onNativeFallback = fn; }
 void SetWndProcFilter(WndProcFilterFn fn) { g_wndProcFilter = fn; }
 
 bool InstallD3D9Bridge()

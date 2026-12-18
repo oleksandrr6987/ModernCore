@@ -137,6 +137,9 @@ src/
 **What is officially supported?**  
 Only **GTA: San Andreas 1.0 US** and **SA-MP (0.3.7 R1-R5, 0.3.DL)**. Third-party custom launchers and modified clients are untested/unsupported - they might work, or they might not, no guarantees. Works on NVIDIA, AMD, Intel iGPUs, and macOS Parallels/CrossOver (D3D11 FL 11.0+).
 
+**What if my GPU has no D3D11 (e.g. GeForce GT 240)?**  
+The game stays on native D3D9 and the CPU-side optimizations are still applied: `RefPoolFix`, `StaticShadowCache`, `MathSse2` (collisions, `CMatrix`, `Slerp`), the O(1) model hash, the `dsound`, `SetEnvMapCoeff` and `GetBeatInfo` caches, RenderWare SSE2 math and the SSE2 building day/night color blend. They can still be turned off in `ModernCore.ini` (`RefPoolFix`, `StaticShadowCache`, `MathSse2`). Everything that needs D3D11 (GPU rendering, Hi-Z, decoupled tick, 1000 Hz RawInput, HBAO, GPU text) is unavailable in this mode. `OcclusionOff` and the Arizona optimizations are not applied either: the former is replaced by GPU Hi-Z, the latter need per-frame D3D11 callbacks. *Modified from ModernCore by Softik Inquisitor (https://github.com/xKumorio/ModernCore), licensed under CC BY-NC-SA 4.0.*
+
 **Does high FPS break GTA:SA swimming, cars, or physics?**  
 No. World physics stay at 30-100 Hz while rendering runs uncapped, so swimming, braking, and animations behave normally.
 
